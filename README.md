@@ -1,6 +1,9 @@
 # TinyOS
 TinyOS is a small, toy OS kernel. It uses a monolithic architecture where the kernel manages all system resources, meaning every user task has to go through the kernel to access them.
 
+### Note
+TinyOS is currently unstable. I add small features whenever I can, but some early design choices have started to push back as the kernel grows, and a few of them will eventually need rethinking. A full rewrite would take more time than my academics allow, and I'm not willing to trade one for the other. So for now I'm building incrementally alongside my studies, learning from each design mistake as it surfaces. Expect rough edges and breaking changes.
+
 ## What it is
 
 This is a small, toy OS kernel built to understand how operating systems work under the hood. It isn't POSIX-compliant or Linux-like, nor does it aim to be a complete, general-purpose OS. Instead, it was written primarily to explore **concurrency** and **multicore dynamics**. As the sole developer, every feature and architectural choice reflects my own design decisions.
