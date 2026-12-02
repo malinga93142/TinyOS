@@ -1,5 +1,5 @@
 # TinyOS
-TinyOS is a small, toy OS kernel. It uses a monolithic architecture where the kernel manages all system resources, meaning every user task has to go through the kernel to access them.
+TinyOS is a small, toy OS kernel. It uses a monolithic architecture: the kernel and its services (scheduling, memory management, drivers) run together in a single privileged address space, and user tasks access resources through system calls.
 
 ### Note
 TinyOS is currently unstable. I add small features whenever I can, but some early design choices have started to push back as the kernel grows, and a few of them will eventually need rethinking. A full rewrite would take more time than my academics allow, and I'm not willing to trade one for the other. So for now I'm building incrementally alongside my studies, learning from each design mistake as it surfaces. Expect rough edges and breaking changes.
