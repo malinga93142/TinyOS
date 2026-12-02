@@ -10,7 +10,6 @@
   .quad \entry
   .fill (512 - \index - 1), 8, 0
 .endm
-.section .text
 .align 8
 .section .multiboot
 mb_header:
@@ -32,6 +31,7 @@ fb_tag_end:
  .short 0
  .long 8
 mb_header_end:
+.section .text
 .global _start
 .code32
 .extern kmain

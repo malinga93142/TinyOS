@@ -57,7 +57,9 @@ QEMU_TCG_FLAGS := -m 1G -cdrom kernel.iso -serial mon:stdio -no-reboot \
                   -no-shutdown -display none -smp $(DBG_SMP) -accel tcg \
                   -cpu $(DBG_CPU) -d $(DBG_ITEMS) -D qemu.log \
                   -debugcon file:debugcon.log \
-                  -device isa-debug-exit,iobase=0xf4,iosize=0x04
+                  -device isa-debug-exit,iobase=0xf4,iosize=0x04 \
+                  -drive file=nvme.img,if=none,id=nvm,format=raw \
+                  -device nvme,serial=deadbeef,drive=nvm 
 
 .PHONY: all iso run run-ext run-gdb run-tcg run-tcg-gdb gdb clean
 .PRECIOUS: $(BUILD_DIR)/user/%.elf

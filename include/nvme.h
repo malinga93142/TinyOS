@@ -21,20 +21,18 @@
 #define NVME_CSTS_READY    (1u << 0)
 #define NVME_CAP_MQES(c)   ((c) & 0xFFFF)
 #define NVME_CAP_TO(c)     (((c) >> 0x18) & 0xFF)
-#define NVME_CAP_DSTRD(c)  (((c) >> 0x20) & 0xF);
+#define NVME_CAP_DSTRD(c)  (((c) >> 0x20) & 0xF)
 
 // DB address
-#define NVME_SQ_TAIL_DB(qid, stride)     (NVME_REG_DB + (2 * (qid))      * (4u << (stride)))
-#define NVME_CQ_HEAD_DB(qid, stride)     (NVME_REG_DB + (2 * (qid)) + 1) * (4u << (stride)))
-
-
+#define NVME_SQ_TAIL_DB(qid, stride)     (NVME_REG_DB + (2 * (qid))       * (4u << (stride)))
+#define NVME_CQ_HEAD_DB(qid, stride)     (NVME_REG_DB + ((2 * (qid)) + 1) * (4u << (stride)))
 
 #define NVME_ADM_CREATE_SQ   0x01
 #define NVME_ADM_CREATE_CQ   0x05
 #define NVME_ADM_IDENTIFY    0x06
 #define NVME_IO_WRITE        0x01
 #define NVME_IO_READ         0x02
-
+// submission queue entry
 typedef struct {
  uint32_t cdw0;
  uint32_t nsid;
@@ -44,6 +42,7 @@ typedef struct {
  uint32_t cdw10, cdw11, cdw12, cdw13, cdw14, cdw15; // meaning depends on opcode
 } __attribute__((packed)) nvme_sqe_t;
 _Static_assert(sizeof(nvme_sqe_t) == 0x40, "SQE MUST BE 64 BYTES");
+// completion queue entry
 typedef struct {
  uint32_t result;
  uint32_t rsvd; // reserved
@@ -62,9 +61,10 @@ typedef struct {
  uint16_t qid, size, sq_tail, cq_head;
  uint8_t phase;
 } nvme_queue_t;
-
+extern nvme_queue_t nvme_admin_q, nvme_io_q;
 int nvme_probe(uint8_t bus, uint8_t dev, uint8_t func);
-
-
-
+void nvme_fill_rw(nvme_sqe_t *c, uint8_t opcode, uint16_t cid, uint32_t nsid,
+                  uint64_t lba, uint32_t nblocks, uint64_t prp1, uint64_t prp2);
+int nvme_submit_cmd(nvme_queue_t *q, nvme_sqe_t *cmd, uint32_t *out);
+int nvme_init(volatile uint32_t *r);
 #endif // NVME_H

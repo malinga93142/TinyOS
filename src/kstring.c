@@ -21,3 +21,7 @@ int kmemcmp(const void* a, const void* b, size_t n) {
     if (pa[i] != pb[i]) return pa[i] - pb[i];
   return 0;
 }
+int kstrcmp(const char *a, const char *b) {
+	while (*a && *a == *b) { a++; b++; }
+	return (unsigned char)*a - (unsigned char)*b;
+}

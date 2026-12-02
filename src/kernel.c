@@ -23,6 +23,8 @@
 #include "../include/syscall.h"
 #include "../include/task.h"
 #include "../include/uart.h"
+#include "../include/nvme.h"
+#include "../include/blockdev.h"
 #include <stdatomic.h>
 #include <stdint.h>
 
@@ -148,6 +150,11 @@ static void wake_ap(void) {
  if (x2_enabled && topo.cpu_count > 1)
   lapic_send_ipi_x2(topo.apic_ids[1], IPI_WAKE_VECTOR);
 }
+
+void *simple(void *arg) {
+	(void)arg;
+	return NULL;
+}
 int activate_fb_from_here = 0;
 void kmain(uint32_t mb_magic, uint32_t mb_info_ptr) {
  (void)mb_magic;
@@ -178,8 +185,52 @@ void kmain(uint32_t mb_magic, uint32_t mb_info_ptr) {
  lapic_timer_start_periodic(TIMER_HZ);
  atomic_store_explicit(&kernel_ready, 1, memory_order_release);
  kprintf("[KERNEL] FRAMES= %lu\n", (unsigned long)pmm_free_frames());
- wait_ap_halt();
- wake_ap();
+ // wait_ap_halt();
+ // wake_ap();
  // test();
- task_schedule();
+ void test1();
+ void test2();
+ test1();
+ test2();
+ // task_create(simple, NULL);
+ // task_schedule();
+ while (1) { hlt(); }
+}
+
+
+void test1(void) {
+ nvme_sqe_t cmd;
+ uint64_t buf_pa = pmm_alloc_frame();
+ paging_map_page((uint64_t)PA_TO_VA_MMIO(buf_pa), buf_pa, PAGE_PRESENT | PAGE_WRITE);
+ volatile uint8_t *buf = (volatile uint8_t *)PA_TO_VA_MMIO(buf_pa);   /* same macro as NVME_DMA_VA */
+ for (int i = 0; i < 512; i++) buf[i] = 0;
+ nvme_fill_rw(&cmd, NVME_IO_READ, 5, 1, 0, 1, buf_pa, 0);
+ if (nvme_submit_cmd(&nvme_io_q, &cmd, NULL) != 0) { kprintf("nvme: read failed\n"); return; }
+ __asm__ volatile("" ::: "memory");
+ for (int i = 0; i < 16; i++) kprintf("%x ", buf[i]);
+ kprintf("\n");
+}
+#include "../include/kstring.h"
+static uint8_t buf[512];
+void test2() {
+ struct blockdev *bd = bd_find("nvme0");
+ if (!bd || bd->block_size != 512) {
+  kprintf("no registered nvme0 is found\n");
+ }
+ if (bd_read(bd, 28, 1, buf) == 0) {
+  for (int i = 0; i < 12; i++) {
+   kprintf("%x ", buf[i]);
+  }
+  kprintf("\n");
+ }
+ const char *msg = "written by kernel";
+ kmemset(buf, 0, sizeof(buf));
+ for (int i = 0; msg[i]; i++) {
+  buf[i] = (uint8_t)msg[i];
+ }
+ if (bd_write(bd, 29, 1, buf) == 0) {
+  kprintf("wrote lba 29\n");
+ } else {
+  kprintf("test failed\n");
+ }
 }

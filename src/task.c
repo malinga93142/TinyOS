@@ -143,7 +143,7 @@ static struct task *pick_next(struct task *prev) {
   if (n != &task_list && t->state == TASK_READY)
    r = t;
  }
- if (!r && prev->state == TASK_DEAD)
+ if (r == &boot_task && prev->state == TASK_DEAD)
   r = &idle_task;
  spin_unlock_irqrestore(&task_lock, fl);
  return r;
