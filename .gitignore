@@ -16,3 +16,5 @@ cscope.out
 exps/
 .clang-format
 *.img
+*.swo
+*.swp
