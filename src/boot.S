@@ -1,15 +1,6 @@
 #define KERNEL_VIRT_BASE 0xFFFFFF8000000000
 #define KERNEL_VIRT_BASE_OLD     0xFFFFFFFF80000000
 #define V2P(x)	((x)-(KERNEL_VIRT_BASE))
-#define PTE_P   (1 << 0)
-#define PTE_W   (1 << 1)
-#define PTE_U   (1 << 2)
-#define PTE_PS  (1 << 7)
-.macro TABLE_WITH_ENTRY index, entry
-  .fill \index, 8, 0
-  .quad \entry
-  .fill (512 - \index - 1), 8, 0
-.endm
 .align 8
 .section .multiboot
 mb_header:
@@ -103,18 +94,17 @@ gdt_descriptor:
   .quad V2P(gdt_start)
 
 .align 4096
-boot_page_dir:
-    .fill 1024, 4, 0
-.align 4096
 pml4:
   .quad V2P(pdpt) + 0x03
   .fill 510, 8, 0
   .quad V2P(pdpt) + 0x03
+
 .align 4096
 pdpt:
   .quad V2P(pd) + 0x03
   .fill 510, 8, 0
   .quad 0
+
 .align 4096
 pd:
   .set i, 0
@@ -122,6 +112,7 @@ pd:
   .quad (i << 21) | 0x83
   .set i, i + 1
   .endr
+
 .align 4096
 .section .bss
 .align 16
