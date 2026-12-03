@@ -38,11 +38,26 @@ static uint64_t alloc_zeroed_frame(void) {
   return pa;
 }
 
+void pdpt0_pd3_511_clear() {
+ uint64_t cr3 = getcr3();
+ uint64_t *pml4_phys = (uint64_t *)PA_TO_VA(cr3 & PAGE_ADDR_MASK);
+ uint64_t *pdpt = tbl_va(pml4_phys[511]);
+ uint64_t *pd   = tbl_va(pdpt[0]);
+ for (int i = 3; i < 512; i++) {
+  if (pd[i] & PAGE_PRESENT) {
+   pd[i] = 0;
+   uint64_t va = KERNEL_BASE + (i * (PAGE_OFFSET_MASK_2M + 1));
+   invalidate(va);
+  }
+ }
+}
+
 // Descend one level. If the entry is absent and `create` is set, allocate
 // a new table. Returns NULL on OOM, on a huge-page entry, or when absent
 // and !create.
 static uint64_t *table_next(uint64_t *tbl, uint64_t idx, int create) {
   uint64_t e = tbl[idx];
+  // kprintf("%x: %lx, %lx\n", idx, e, PA_TO_VA(e));
   if (!(e & PAGE_PRESENT)) {
     if (!create)
       return NULL;
@@ -51,7 +66,8 @@ static uint64_t *table_next(uint64_t *tbl, uint64_t idx, int create) {
       return NULL;
     e = tbl[idx] = MAKE_ENTRY(pa, PAGE_PRESENT | PAGE_WRITE);
   } else if (e & PAGE_HUGE) {
-    return NULL;
+   kprintf("%lx\n", PA_TO_VA(e & PAGE_ADDR_MASK));
+   return NULL;
   }
   return tbl_va(e);
 }
@@ -59,13 +75,21 @@ static uint64_t *table_next(uint64_t *tbl, uint64_t idx, int create) {
 // Walk PML4 -> PDPT -> PD and return the PT (4K level) for va.
 static uint64_t *walk_to_pt(uint64_t pml4_phys, uint64_t va, int create) {
  uint64_t *t = tbl_va(pml4_phys);
- // kprintf("%x\n", t);
+ // kprintf("%x, %lx\n", t, PA_TO_VA(t));
+ uint64_t idx = PML4_INDEX(va);
+ // kprintf("PML4[%lu] (%lx): %lx\n", idx, &t[idx], t[idx]);
  t = table_next(t, PML4_INDEX(va), create);
  if (!t) { kprintf("PML4NULL\n"); return NULL; }
+ idx = PDPT_INDEX(va);
+ // kprintf("PDPT[%lu] (%lx): %lx\n", idx, &t[idx], t[idx]);
  t = table_next(t, PDPT_INDEX(va), create);
  if (!t) { kprintf("PDPTNULL\n"); return NULL; }
+
+ idx = PD_INDEX(va);
+ kprintf("PD[%lu]  (%lx): %lx (va: %lx)\n", idx, &t[idx], t[idx], va);
  t = table_next(t, PD_INDEX(va), create);
  if (!t) { kprintf("PDNULL\n"); return NULL; }
+
  return t;
 }
 static inline uint64_t page_offset_mask(int level) {
@@ -172,6 +196,7 @@ void paging_init(uint64_t kernel_phys_start, uint64_t kernel_phys_end) {
     }
   }
   kprintf("[VMM] KERNEL MAPPED %x - %x\n", start, end);
+  // pdpt0_pd3_511_clear();
 }
 
 // Demand-paging: back addr with a fresh zeroed frame.
