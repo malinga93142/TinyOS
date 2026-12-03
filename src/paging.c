@@ -76,17 +76,17 @@ static uint64_t *table_next(uint64_t *tbl, uint64_t idx, int create) {
 static uint64_t *walk_to_pt(uint64_t pml4_phys, uint64_t va, int create) {
  uint64_t *t = tbl_va(pml4_phys);
  // kprintf("%x, %lx\n", t, PA_TO_VA(t));
- uint64_t idx = PML4_INDEX(va);
+ // uint64_t idx = PML4_INDEX(va);
  // kprintf("PML4[%lu] (%lx): %lx\n", idx, &t[idx], t[idx]);
  t = table_next(t, PML4_INDEX(va), create);
  if (!t) { kprintf("PML4NULL\n"); return NULL; }
- idx = PDPT_INDEX(va);
+ // idx = PDPT_INDEX(va);
  // kprintf("PDPT[%lu] (%lx): %lx\n", idx, &t[idx], t[idx]);
  t = table_next(t, PDPT_INDEX(va), create);
  if (!t) { kprintf("PDPTNULL\n"); return NULL; }
 
- idx = PD_INDEX(va);
- kprintf("PD[%lu]  (%lx): %lx (va: %lx)\n", idx, &t[idx], t[idx], va);
+ // idx = PD_INDEX(va);
+ // kprintf("PD[%lu]  (%lx): %lx (va: %lx)\n", idx, &t[idx], t[idx], va);
  t = table_next(t, PD_INDEX(va), create);
  if (!t) { kprintf("PDNULL\n"); return NULL; }
 
