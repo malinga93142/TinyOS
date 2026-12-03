@@ -173,6 +173,8 @@ void kmain(uint32_t mb_magic, uint32_t mb_info_ptr) {
  smp_start_aps();
  kprintf("[KERNEL] KMALLOC INIT\n");
  kmalloc_init();
+ void pdpt0_pd3_511_clear();
+ pdpt0_pd3_511_clear();
  ata_boot_init();
  pci_enumerate_bus();
  task_init();
@@ -189,9 +191,9 @@ void kmain(uint32_t mb_magic, uint32_t mb_info_ptr) {
  // wake_ap();
  // test();
  void test1();
- void test2();
+ // void test2();
  test1();
- test2();
+ // test2();
  // task_create(simple, NULL);
  // task_schedule();
  while (1) { hlt(); }
@@ -200,14 +202,18 @@ void kmain(uint32_t mb_magic, uint32_t mb_info_ptr) {
 
 void test1(void) {
  nvme_sqe_t cmd;
- uint64_t buf_pa = pmm_alloc_frame();
- paging_map_page((uint64_t)PA_TO_VA_MMIO(buf_pa), buf_pa, PAGE_PRESENT | PAGE_WRITE);
- volatile uint8_t *buf = (volatile uint8_t *)PA_TO_VA_MMIO(buf_pa);   /* same macro as NVME_DMA_VA */
- for (int i = 0; i < 512; i++) buf[i] = 0;
- nvme_fill_rw(&cmd, NVME_IO_READ, 5, 1, 0, 1, buf_pa, 0);
- if (nvme_submit_cmd(&nvme_io_q, &cmd, NULL) != 0) { kprintf("nvme: read failed\n"); return; }
- __asm__ volatile("" ::: "memory");
- for (int i = 0; i < 16; i++) kprintf("%x ", buf[i]);
+ // uint64_t buf_pa = 0x800000;
+ uint64_t buf_pa= pmm_alloc_frame();
+ paging_map_page((uint64_t)PA_TO_VA(buf_pa), buf_pa, PAGE_PRESENT | PAGE_WRITE);
+ kprintf("address: %lx, %lx\n", buf_pa, (uint64_t)PA_TO_VA(buf_pa));
+ // paging_map_page((uint64_t)PA_TO_VA(buf_pa2),buf_pa2, PAGE_PRESENT| PAGE_WRITE);
+ // kprintf("address: %lx, %lx\n", buf_pa2, (uint64_t)PA_TO_VA(buf_pa2));
+ // volatile uint8_t *buf = (volatile uint8_t *)PA_TO_VA(buf_pa);   /* same macro as NVME_DMA_VA */
+ // for (int i = 0; i < 512; i++) buf[i] = 0;
+ // nvme_fill_rw(&cmd, NVME_IO_READ, 5, 1, 0, 1, buf_pa, 0);
+ // if (nvme_submit_cmd(&nvme_io_q, &cmd, NULL) != 0) { kprintf("nvme: read failed\n"); return; }
+ // __asm__ volatile("" ::: "memory");
+ // for (int i = 0; i < 16; i++) kprintf("%x ", buf[i]);
  kprintf("\n");
 }
 #include "../include/kstring.h"

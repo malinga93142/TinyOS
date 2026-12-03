@@ -106,7 +106,7 @@ void pmm_reserve_region(uint64_t base, uint64_t len) {
   if (end_frame > PAGECOUNT)
     end_frame = PAGECOUNT;
   for (uint64_t f = start_frame; f < end_frame; f++) {
-    frame_table[f].flags |= FRAME_RESERVED;
+    // frame_table[f].flags |= FRAME_RESERVED;
     if (!bit_test(f)) {
       bit_set(f);
       fc_dec();
@@ -133,7 +133,7 @@ static void mark_region_free(uint64_t base, uint64_t len) {
 void pmm_init() {
   for (uint32_t i = 0; i < PAGECOUNT; i++) {
     bitmap[i] = 0xFF;
-    frame_table[i] = (struct frame){.refcount = 0, .flags = FRAME_RESERVED};
+    // frame_table[i] = (struct frame){.refcount = 0, .flags = FRAME_RESERVED};
   }
   free_count = 0;
   kprintf("[PMM] usable regions count: %d\n", count);
@@ -149,7 +149,6 @@ void pmm_init() {
   uint64_t k_phys_end = (uint64_t)(uintptr_t)kernel_end - KERNEL_BASE;
   pmm_reserve_region(k_phys_start, k_phys_end - k_phys_start);
 }
-
 // Allocation / free
 // Caller must hold pmm_lock.
 uint64_t pmm_alloc_frame_locked(void) {
